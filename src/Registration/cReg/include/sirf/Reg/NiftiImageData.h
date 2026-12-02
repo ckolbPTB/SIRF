@@ -30,6 +30,7 @@ limitations under the License.
 #pragma once
 
 #include <nifti1_io.h>
+#include <functional>
 #include <vector>
 #include <string>
 #include <memory>
@@ -212,7 +213,7 @@ public:
         return true;
     }
 
-    virtual size_t address() const
+    virtual size_t address() const override
     {
         return reinterpret_cast<size_t>(_data);
     }

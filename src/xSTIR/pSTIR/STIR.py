@@ -2,7 +2,8 @@
 
 # SyneRBI Synergistic Image Reconstruction Framework (SIRF)
 # Copyright 2015 - 2022 Rutherford Appleton Laboratory STFC
-# Copyright 2015 - 2022 University College London
+# Copyright 2015 - 2022, 2026 University College London
+# Copyright 2026 Biomedical Research Foundation, Academy of Athens
 # Copyright 2019 University of Hull
 #
 # This is software developed for the Collaborative Computational
@@ -19,7 +20,7 @@
 #   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
-
+#
 import abc
 
 import numpy
@@ -1135,9 +1136,15 @@ class AcquisitionData(ScanData):
         """As per https://numpy.org/doc/stable/reference/arrays.interface.html"""
         if not self.supports_array_view:
             raise ContiguousError("views not supported, please consider using `asarray()` or `as_array()`")
-        return {
-            'shape': self.shape, 'typestr': '<f4', 'version': 3,
-            'data': (parms.size_t_par(self.handle, 'AcquisitionData', 'address'), False)}
+        return {'shape': self.shape, 'typestr': '<f4', 'version': 3,
+                'data': (self.address, False)}
+
+    @property
+    def __cuda_array_interface__(self):
+        if not self.supports_cuda_array_view:
+            raise AttributeError('__cuda_array_interface__')
+        return {'shape': self.shape, 'typestr': '<f4', 'version': 3,
+                'data': (self.cuda_address, False)}
 
     def as_array(self):
         """
@@ -1784,7 +1791,7 @@ class AcquisitionModel:
            calls forward with num_subset and on subset_num members
 
            Added for CCPi CIL compatibility
-           https://github.com/CCPPETMR/SIRF/pull/237#issuecomment-439894266
+           https://github.com/SyneRBI/SIRF/pull/237#issuecomment-439894266
         '''
         if self.is_linear():
             return self.forward(image, \
@@ -1801,7 +1808,7 @@ class AcquisitionModel:
 
            calls backward with num_subset and on subset_num members
            Added for CCPi CIL compatibility
-           https://github.com/CCPPETMR/SIRF/pull/237#issuecomment-439894266
+           https://github.com/SyneRBI/SIRF/pull/237#issuecomment-439894266
         '''
         if self.is_linear():
             return self.backward(ad, subset_num=self.subset_num, num_subsets=self.num_subsets, out=out)

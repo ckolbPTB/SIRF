@@ -68,6 +68,10 @@ mark_as_advanced(VERSION_MAJOR VERSION_MINOR VERSION_PATCH)
 set(SIRF_VERSION
   ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH})
 
+if(NOT DEFINED SIRF_EXAMPLES_DATA_PATH)
+  set(SIRF_EXAMPLES_DATA_PATH ${CMAKE_INSTALL_PREFIX}/share/SIRF-${VERSION_MAJOR}.${VERSION_MINOR}/data)
+endif()
+
 if (WIN32)
   set (DEFAULT_SIRF_INSTALL_DEPENDENCIES ON)
 else()
@@ -107,13 +111,19 @@ if (WIN32)
   add_compile_definitions(_CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES=1)
   # This still leaves a lot of warnings about sscanf etc, so we'll silence them all for now
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+  # Make MSVC report the actual C++ standard in __cplusplus (it otherwise
+  # defaults to 199711L), which keeps the C++98 shims in ismrmrd/cpp98.h
+  # (e.g. `#define noexcept`) from clobbering the STL.
+  if(MSVC)
+    add_compile_options(/Zc:__cplusplus)
+  endif()
 endif()
 
 ####### External packages
 
 #### we need the boost library from boost.org
 set(BOOST_ROOT CACHE PATH "root of Boost")
-find_package(Boost 1.36.0 REQUIRED COMPONENTS system filesystem thread date_time chrono)
+find_package(Boost 1.69.0 REQUIRED COMPONENTS filesystem thread date_time chrono)
 # For Visual Studio we have to disable the auto-linking feature of boost
 # where just including a boost file automatically adds it to the linker path.
 # Although this sounds great, it sadly breaks because of conflicting file-paths when linking etc etc.
@@ -217,6 +227,8 @@ set(SHARE_DIR ${CMAKE_INSTALL_PREFIX}/share/SIRF-${VERSION_MAJOR}.${VERSION_MINO
 set(BUILD_INCLUDE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cmake/include)
 configure_file("cmake/version.h.in" "${BUILD_INCLUDE_DIRECTORY}/sirf/common/version.h")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cmake/include/sirf/common/version.h" DESTINATION "${CMAKE_INSTALL_PREFIX}/include/sirf/common/")
+configure_file("cmake/sirf_paths.h.in" "${BUILD_INCLUDE_DIRECTORY}/sirf/common/sirf_paths.h")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cmake/include/sirf/common/sirf_paths.h" DESTINATION "${CMAKE_INSTALL_PREFIX}/include/sirf/common/")
 
 if (CMAKE_VERSION VERSION_LESS 3.21.0)
   # Possibly superfluous finding of HDF5, looking for both C and CXX libraries
