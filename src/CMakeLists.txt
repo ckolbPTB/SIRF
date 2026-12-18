@@ -45,6 +45,16 @@ else()
   set(ISMRMRD_VERSION ${ISMRMRD_VERSION} PARENT_SCOPE)
 endif()
 
+##########################################################################
+#                              MRpro                                     #
+##########################################################################
+option(DISABLE_MRpro "Disable building the SIRF interface to MRpro" OFF)
+if (DISABLE_MRpro)
+  message(STATUS "MRpro support disabled.")
+else()
+  ADD_SUBDIRECTORY(xMRpro)
+endif()
+
 
 ##########################################################################
 #                                 STIR                                   #
@@ -155,7 +165,7 @@ option(DISABLE_Synergistic "Disable building the synergistic code" OFF)
 if (DISABLE_Synergistic)
   message(STATUS "Synergistic code disabled.")
 else()
-  if ((NOT DISABLE_STIR) AND (NOT DISABLE_Gadgetron) AND (NOT DISABLE_Registration) AND "${STIR_BUILT_WITH_ITK}")
+  if ((NOT DISABLE_STIR) AND ((NOT DISABLE_Gadgetron) OR (NOT DISABLE_MRpro)) AND (NOT DISABLE_Registration) AND "${STIR_BUILT_WITH_ITK}")
     MESSAGE(STATUS "Registration, ISMRMRD and STIR (with ITK) have been built. Building synergistic code.")
     ADD_SUBDIRECTORY(Synergistic)
   else()
@@ -165,7 +175,7 @@ else()
     elseif(NOT STIR_BUILT_WITH_ITK)
       MESSAGE(STATUS "STIR not built with ITK.")
     endif()
-    if (DISABLE_Gadgetron)
+    if (DISABLE_Gadgetron AND DISABLE_MRpro)
       MESSAGE(STATUS "ISMRMRD missing.")
     endif()
     if (DISABLE_Registration)

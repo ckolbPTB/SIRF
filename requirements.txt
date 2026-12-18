@@ -7,3 +7,4 @@ pytest
 pytest-cov
 deprecation
 nibabel  # optional
+mrpro
