@@ -262,7 +262,10 @@ class AcquisitionData(TensorArithmetic):
         self.sorted = True
         self.info = None
         if file is not None:
-            self._kdata = mrpro.data.KData.from_file(file, mrpro.data.traj_calculators.KTrajectoryCartesian())
+            try:
+                self._kdata = mrpro.data.KData.from_file(file, mrpro.data.traj_calculators.KTrajectoryIsmrmrd(normalize=True))
+            except:
+                self._kdata = mrpro.data.KData.from_file(file, mrpro.data.traj_calculators.KTrajectoryCartesian())
 
     @property
     def handle(self):
@@ -305,6 +308,12 @@ class AcquisitionData(TensorArithmetic):
         dimensions such as number of slices or number of averages.
         '''
         return tuple(self._kdata.shape)
+    
+    def cuda(self):
+        self._kdata.cuda()
+        
+    def cpu(self):
+        self._kdata.cpu()
 
 
 DataContainer.register(AcquisitionData)
@@ -368,6 +377,12 @@ class ImageData(TensorArithmetic):
     def copy(self):
         '''alias of clone'''
         return self.clone()
+    
+    def cuda(self):
+        self._idata.cuda()
+        
+    def cpu(self):
+        self._idata.cpu()
 
 
 SIRF.ImageData.register(ImageData)
@@ -502,15 +517,12 @@ class AcquisitionModel:
         Weights acquisition data with k-space density prior to back-projection
         into image space using a complex transpose of the forward projection.
         ad: AcquisitionData
-        dcw: AcquisitionData with the density weights; if None, the density compensation
+        dcw: torch.Tensor with the density weights; if None, the density compensation
              operator built from the trajectory is used
         '''
         _check_data(ad, AcquisitionData, 'ad')
         if dcw is not None:
-            _check_data(dcw, AcquisitionData, 'dcw')
-            if ad._kdata.data.shape != dcw._kdata.data.shape:
-                raise ValueError('The shape of the density weights and the acquisition data must be the same.')
-            weighted = ad._kdata.data * dcw.handle.data
+            weighted = ad._kdata.data * torch.as_tensor(dcw, dtype=ad._kdata.data.dtype)
         else:
             if self.dcf_op is None:
                 raise ValueError('No density compensation operator available, please pass dcw.')
@@ -570,3 +582,9 @@ class AcquisitionModel:
             self.acqs_header.clone(),
         )
         return geom
+    
+    def cuda(self):
+        self.handle.cuda()
+        
+    def cpu(self):
+        self.handle.cpu()
